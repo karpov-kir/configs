@@ -14,10 +14,17 @@
     // --autoConnect asks for the connection once per server process.
     // --categoryExtensions opens chrome-extension:// pages and adds the extension tools, so an agent
     // can drive an unpacked extension it is building.
-    "chrome-devtools": {
+    "cm-dt": {
       "type": "stdio",
       "command": "@CONFIGS@/mcp-env.sh",
-      "args": ["mise", "exec", "node@lts", "--", "npx", "-y", "chrome-devtools-mcp", "--autoConnect", "--categoryExtensions"]
+      "args": ["mise", "exec", "node@lts", "--", "npx", "-y", "chrome-devtools-mcp", "--autoConnect", "--channel=stable", "--categoryExtensions"]
+    },
+
+    // Yandex Browser writes the current debugging port in its macOS user data directory.
+    "yx-dt": {
+      "type": "stdio",
+      "command": "@CONFIGS@/mcp-env.sh",
+      "args": ["/bin/bash", "-c", "exec mise exec node@lts -- npx -y chrome-devtools-mcp --autoConnect --userDataDir=\"$HOME/Library/Application Support/Yandex/YandexBrowser\" --categoryExtensions"]
     }
   }
 }

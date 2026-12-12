@@ -28,7 +28,7 @@ const (
 // The public servers that declaration ships, as a literal this file states. Every other case here
 // derives its expectation from the file under test, so they stay green as the declaration empties
 // out. This literal is what goes red on that edit.
-var shippedServers = []string{"chrome-devtools"}
+var shippedServers = []string{"cm-dt", "yx-dt"}
 
 func TestTheShippedDeclarationParsesOnlyAfterItsCommentsAreStripped(t *testing.T) {
 	t.Parallel()
