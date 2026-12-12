@@ -211,6 +211,17 @@ func (r *run) cmdCarry() {
 }
 
 func (r *run) cmdState() {
+	r.refusePrototypePending()
+	enabled, err := r.prototypeWorkflowEnabled()
+	if err != nil {
+		r.refuse("cannot read workflow configuration: " + shell.Oneline(err.Error()))
+	}
+	if enabled {
+		if status, found := r.prototypeNamedState(r.arg(1)); found {
+			r.line("%s", status)
+			r.exit(0)
+		}
+	}
 	resolved := r.resolveReport(r.arg(1))
 	// Several open ships have no single state, and `continue` must not act on one of them picked at
 	// random. `list` is what answers here, and the message names it.
@@ -220,7 +231,7 @@ func (r *run) cmdState() {
 	// The archive is read BEFORE the report's absence decides, because `close` retires a landed ship's
 	// report and the archived intent file is then the only record that it landed. Absence alone routes
 	// `continue <intent>` to "start ship <intent>" — a rebuild of work already merged.
-	if resolved == reportResolved && shell.IsRegularFile(r.archiveDir(stemOfReportPath(r.report))+"/"+intentName) {
+	if !enabled && resolved == reportResolved && shell.IsRegularFile(r.archiveDir(stemOfReportPath(r.report))+"/"+intentName) {
 		r.line("done")
 		r.exit(0)
 	}
@@ -239,7 +250,7 @@ func (r *run) cmdState() {
 func (r *run) stateToken() string {
 	// A built intent's file has moved to archive/ (a standalone `review:` has no slug, so this is
 	// skipped).
-	if slug := r.intentSlug(); slug != "" && shell.IsRegularFile(r.archiveDir(slug)+"/"+intentName) {
+	if enabled, err := r.prototypeWorkflowEnabled(); err == nil && !enabled && r.intentSlug() != "" && shell.IsRegularFile(r.archiveDir(r.intentSlug())+"/"+intentName) {
 		return "done"
 	}
 	reviewed := r.reviewedTree()
@@ -287,6 +298,7 @@ func (r *run) stateToken() string {
 
 // One line per open ship, so `continue` can route with several in flight.
 func (r *run) cmdList() {
+	r.refusePrototypePending()
 	names := r.reportNames()
 	r.noteUnnameableReports()
 	if len(names) == 0 {

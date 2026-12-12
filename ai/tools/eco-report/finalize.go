@@ -207,6 +207,9 @@ func (r *run) cmdMergeSlot(args []string) {
 func (r *run) cmdFinalize(args []string) {
 	name, isForced := nameAndForceFlag(args)
 	r.requireNamed(name, "finalize")
+	if r.resumePrototypeFinalize(name, "built") {
+		return
+	}
 	r.requireReport(name)
 	stem := stemOfReportPath(r.report)
 	r.assertWritePathsAreReal("nothing was finalized")
@@ -221,8 +224,18 @@ func (r *run) cmdFinalize(args []string) {
 
 	// Released only if this call is what took it. A slot the caller was already holding is the caller's
 	// to release, and step 4 of the finalizing skill has not run when this returns.
-	if tookSlot := r.takeMergeSlot(stem, isForced); tookSlot {
+	tookSlot := r.takeMergeSlot(stem, isForced)
+	if tookSlot {
 		defer r.releaseMergeSlot()
+	}
+
+	enabled, err := r.prototypeWorkflowEnabled()
+	if err != nil {
+		r.refuse("cannot verify workflow configuration: " + shell.Oneline(err.Error()))
+	}
+	if enabled {
+		r.runPrototypeFinalize(stem, target, "built", tookSlot)
+		return
 	}
 
 	for _, scratch := range shipScratchFiles {
@@ -254,7 +267,27 @@ func (r *run) cmdFinalize(args []string) {
 // the archive path, so after the rename the next commit's pathspec alone decides their fate. The vacated
 // path is staged too, or that commit writes the intent at both paths. Files are named one by one: a
 // directory pathspec sweeps in strays, and exits 0 having staged nothing when all its files are ignored.
-func (r *run) stageArchivedShip(stem string) string {
+func (r *run) stageArchivedShip(stem string, extraPaths ...string) string {
+	target := r.archiveDir(stem)
+	paths := r.archivedStagePaths(stem)
+	if len(paths) == 0 {
+		return ""
+	}
+	// git's account of a failure names the paths it could not stage, and those are the ship folder's own
+	// bytes. git leaves a newline alone, so one of them forges a whole line — and what reads this output
+	// is another agent.
+	if err := r.git.Add(r.root, append(paths, extraPaths...)); err != nil {
+		if len(extraPaths) != 0 {
+			r.refuse("error: staging the archive and terminal state failed: " + shell.Oneline(err.Error()))
+		}
+		r.refuse("error: "+stem+" is archived at "+target+", but staging it failed — its records are untracked there, and a commit that stages by path will leave them behind.",
+			"  git said: "+shell.Oneline(err.Error()),
+			"  Nothing needs re-running: stage "+target+" yourself, then commit.")
+	}
+	return " and staged"
+}
+
+func (r *run) archivedStagePaths(stem string) []string {
 	target := r.archiveDir(stem)
 	// The ship folder as a pathspec has to be root-relative. This only runs in committed mode, where
 	// the folder is inside the tree, and an absolute pathspec names a path outside a linked worktree's
@@ -281,18 +314,7 @@ func (r *run) stageArchivedShip(stem string) string {
 	if len(tracked) != 0 {
 		paths = append(paths, r.shipDir(stem))
 	}
-	if len(paths) == 0 {
-		return ""
-	}
-	// git's account of a failure names the paths it could not stage, and those are the ship folder's own
-	// bytes. git leaves a newline alone, so one of them forges a whole line — and what reads this output
-	// is another agent.
-	if err := r.git.Add(r.root, paths); err != nil {
-		r.refuse("error: "+stem+" is archived at "+target+", but staging it failed — its records are untracked there, and a commit that stages by path will leave them behind.",
-			"  git said: "+shell.Oneline(err.Error()),
-			"  Nothing needs re-running: stage "+target+" yourself, then commit.")
-	}
-	return " and staged"
+	return paths
 }
 
 // Every path the archive must carry into the index: the ship's own records, which `.gitignore` kept out

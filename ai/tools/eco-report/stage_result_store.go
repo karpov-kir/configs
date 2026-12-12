@@ -16,7 +16,7 @@ const resultFileLimit = 4 << 20
 
 func (r *run) needsReportLock() bool {
 	switch r.arg(0) {
-	case "record", "merge-slot", "init", "invalidate", "stage-result", "result-context", "decisions-reviewed", "scope", "stamp", "gate", "carry", "state", "list", "close", "discard", "finalize", "promote":
+	case "record", "merge-slot", "init", "invalidate", "stage-result", "result-context", "decisions-reviewed", "scope", "stamp", "gate", "carry", "state", "list", "close", "discard", "finalize", "close-declined", "promote":
 		return true
 	}
 	return false
