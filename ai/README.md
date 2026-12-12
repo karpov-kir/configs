@@ -167,7 +167,7 @@ rule for waiting without adding to the pile.
   - Mount each skill under `ai/kk-flavor/skills/`: `mkdir -p ~/.claude/skills && for d in ~/Documents/WP/configs/ai/kk-flavor/skills/*/; do ln -sfn "${d%/}" ~/.claude/skills/; done`
   - Install Go with `mise install` in `~/Documents/WP/configs`. The skills build their Go tools from source on first use.
   - Sync the MCP files described above with `~/Documents/WP/configs/ai/mcp-sync.sh --agent=claude`. It registers servers for every project in the CLI and IDE. Re-run after editing either file. HTTP registration does not contact the server. If it shows `! Needs authentication`, run `/mcp` in an interactive session to log in.
-  - The `chrome-devtools` server drives the Chrome you already have open. Turn remote debugging on once at `chrome://inspect/#remote-debugging` (Chrome 144+). While it's on, any session can reach that profile, so untick it when you're done.
+  - Use `cm-dt` for the open Chrome Stable profile and `yx-dt` for the open Yandex Browser profile on macOS. Turn on remote debugging in the browser you want to use, at `chrome://inspect/#remote-debugging` (Chrome 144+) or `browser://inspect/#remote-debugging` in Yandex Browser. The Yandex entry reads the current port from its user data directory. While debugging is on, any session can reach that profile, so untick it when you're done.
 - [RTK](https://github.com/rtk-ai/rtk) — compresses CLI output before the agent reads it
   - `brew install rtk`
   - `rtk init --agent claude --global --hook-only --auto-patch`, then restart Claude Code
