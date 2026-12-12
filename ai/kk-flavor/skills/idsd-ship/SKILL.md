@@ -62,6 +62,7 @@ First reconcile any pending landing through `idsd-finalize`, using the task's re
 | `finalize` | The stamp is a **trimmed** pass, which no merge accepts — re-run `qualify` untrimmed, as the pass the merge waits on. Not a route to `done`. |
 | `ready` | Present the gate message — nothing is open, so the diff and the report are the whole of it. |
 | `done` | Say the intent is built and archived; recommend the next unbuilt one. |
+| `declined` | Say the intent was closed without delivery. Do not start a build for it. |
 
 `continue` only dispatches; it never relaxes a gate. A non-zero exit prints no token — say the state could not be read and stop, rather than guessing one. The one exception is the several-reports refusal, which names them: ask which.
 

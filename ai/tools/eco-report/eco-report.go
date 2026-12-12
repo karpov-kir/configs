@@ -165,6 +165,14 @@ func (inv Invocation) Exec() (code int) {
 		}
 	}()
 	r.resolveRoot()
+	// Take the workflow lock before the report lock so a conflicting reader fails
+	// at the workflow boundary rather than waiting on report bookkeeping.
+	switch r.arg(0) {
+	case "finalize", "close-declined":
+		defer r.holdWorkflow(true)()
+	case "state", "list", "intent-ready", "roadmap", "reserve-number", "workflow-mode":
+		defer r.holdWorkflow(false)()
+	}
 	if r.needsReportLock() {
 		lock := r.lockReports()
 		defer lock.Close()
@@ -330,6 +338,8 @@ func (r *run) dispatch() {
 		r.cmdStamp()
 	case "gate":
 		r.cmdGate()
+	case "roadmap":
+		r.cmdPrototypeRoadmap()
 	case "intent-ready":
 		r.cmdIntentReady()
 	case "carry":
@@ -346,6 +356,14 @@ func (r *run) dispatch() {
 		r.cmdState()
 	case "list":
 		r.cmdList()
+	case "workflow-mode":
+		r.cmdWorkflowMode()
+	case "landed-state":
+		r.cmdLandedState()
+	case "reserve-number":
+		r.cmdPrototypeReserveNumber()
+	case "close-declined":
+		r.cmdCloseDeclined(r.arg(1))
 	case "finalize":
 		r.cmdFinalize(r.args[1:])
 	case "merge-slot":
@@ -355,7 +373,7 @@ func (r *run) dispatch() {
 	case "record":
 		r.cmdRecord(r.args[1:])
 	default:
-		r.refuse("usage: report.sh {init <intent>|root|layout check|layout migrate --dry-run|layout migrate --apply|repo-mode|invalidate|stage-result <json-file>|result-context|decisions-reviewed|scope <base-ref>|stamp \"<stages>\"|gate|intent-ready <NNN-slug>|carry|check-ignore|promote|discard|finalize|merge-slot|close|state|list|record [--intent <NNN-slug>] <op> <record> \"<text>\"} [<intent>]",
+		r.refuse("usage: report.sh {init <intent>|root|layout check|layout migrate --dry-run|layout migrate --apply|repo-mode|invalidate|stage-result <json-file>|result-context|decisions-reviewed|scope <base-ref>|stamp \"<stages>\"|gate|workflow-mode|reserve-number <parent>|landed-state <commit> <NNN-slug>|roadmap|close-declined <NNN-slug>|intent-ready <NNN-slug>|carry|check-ignore|promote|discard|finalize|merge-slot|close|state|list|record [--intent <NNN-slug>] <op> <record> \"<text>\"} [<intent>]",
 			"  every subcommand that reads a report takes the intent as its last argument; one that only reads may omit it when one is open, and one that changes a ship's records never may")
 	}
 }

@@ -71,3 +71,12 @@ To archive, set `status: built`, then run `report.sh finalize <NNN-slug>`. It de
 **Direct merge:** commit the prepared change set under the settled authorization, then merge the branch into the agreed target. Perform any authorized target push and verify the resulting target ref. A feature-branch commit alone is not completion. In external mode, apply step 3 and archive now, under the slot. Release the slot after verifying both landing and archiving.
 
 **PR:** follow [pr.md](pr.md), the whole delta for opening, waiting and resuming this route.
+
+
+## Close without delivery
+
+Use this route only when the owner explicitly declines the named open intent. Check that the ICE is active, the target commit has no completed outcome for its number, and the proposed diff contains only this closure and its generated map. An intent approved for delivery does not grant consent to decline it.
+
+When `report.sh workflow-mode` returns `terminal-v1`, record the owner's reason in the ICE, set its status to `declined`, then run `report.sh close-declined <NNN-slug>` in the intent's own checkout. This moves the ICE and stages its terminal state. Regenerate the map, check the exact staged diff and layout, and hand the closure to the reactor for its publication check. After landing, `report.sh landed-state <target-commit> <NNN-slug>` must return `declined`.
+
+For legacy workflow, keep the project's authorized documentary decline route. The build finalizer would record delivery, so it does not serve this outcome.

@@ -38,8 +38,17 @@ func (r *run) cmdIntentReady() {
 		r.refuse("usage: report.sh intent-ready <NNN-slug>",
 			"  the slug names <idsd-root>/intents/<NNN-slug>/; it must be [0-9A-Za-z._-], cannot start with a dot, and must open with the intent's number")
 	}
+	if err := r.prototypePendingError(); err != nil {
+		r.errLines("BLOCK (intent not ready): " + shell.Oneline(err.Error()))
+		r.exit(1)
+	}
+	enabled, err := r.prototypeWorkflowEnabled()
+	if err != nil {
+		r.errLines("BLOCK (intent not ready): cannot verify workflow configuration: " + shell.Oneline(err.Error()))
+		r.exit(1)
+	}
 	path := r.shipDir(name) + "/" + intentName
-	if !shell.PathExists(path) && shell.IsRegularFile(r.archiveDir(name)+"/"+intentName) {
+	if !enabled && !shell.PathExists(path) && shell.IsRegularFile(r.archiveDir(name)+"/"+intentName) {
 		r.refuse("error: '" + name + "' is archived, so it is built rather than waiting to be built (" + r.archiveDir(name) + "/" + intentName + ")")
 	}
 	// A symlink is refused rather than followed for the reason the report template's is: what the check
@@ -58,9 +67,13 @@ func (r *run) cmdIntentReady() {
 
 	reasons := unfilledPlaceholders(lines)
 	reasons = append(reasons, emptyRequiredSections(lines)...)
-	reasons = append(reasons, r.unbuiltDependencies(lines)...)
-	reasons = append(reasons, r.unresolvedLinks(lines)...)
-	reasons = append(reasons, r.unbuiltBlockers(number)...)
+	if enabled {
+		reasons = append(reasons, r.prototypeForwardFindings(lines)...)
+	} else {
+		reasons = append(reasons, r.unbuiltDependencies(lines)...)
+		reasons = append(reasons, r.unresolvedLinks(lines)...)
+	}
+	reasons = append(reasons, r.unbuiltBlockers(number, enabled)...)
 	if len(reasons) > 0 {
 		r.errLines(append([]string{"BLOCK (intent not ready): " + path}, reasons...)...)
 		r.errLines("  Fold each answer into the ICE through idsd-intent, then re-run this. Building past it is how a placeholder ships as a requirement.")
@@ -299,7 +312,7 @@ func yamlValue(path, field string) string {
 // Reverse edges. A sibling declaring `blocks <this intent>` has said it ships first, and its own
 // frontmatter is the only place that edge exists — nothing obliges this intent to carry a mirroring
 // `depends-on`, and in practice it does not. Archived siblings are built, so only `intents/` is scanned.
-func (r *run) unbuiltBlockers(number string) []string {
+func (r *run) unbuiltBlockers(number string, requireTerminal bool) []string {
 	dir := r.idsdDir + "/intents"
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -334,7 +347,7 @@ func (r *run) unbuiltBlockers(number string) []string {
 		if !slices.Contains(linkNumbers(shell.SplitLines(string(content)), "blocks"), number) {
 			continue
 		}
-		if status := yamlValue(path, "status"); status != "built" {
+		if status := yamlValue(path, "status"); requireTerminal || status != "built" {
 			reasons = append(reasons, "  "+shell.Oneline(sibling)+" declares blocks "+number+" and is "+shell.Oneline(status)+" — build that one first")
 		}
 	}
