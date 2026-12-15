@@ -39,7 +39,7 @@ func TestShippedPolicyKeepsTheJudgeCheapAndVoting(t *testing.T) {
 	policy := loadShippedPolicy(t)
 	for client, want := range map[string]modelpolicy.Settings{
 		"claude": {Model: "haiku"},
-		"codex":  {Model: "gpt-5.6-luna", Effort: "low"},
+		"codex":  {Model: "gpt-6-luna", Effort: "low"},
 	} {
 		decision, err := policy.Resolve(modelpolicy.Request{Client: client, Task: "reader-judge"})
 		if err != nil || decision.Requested != want {

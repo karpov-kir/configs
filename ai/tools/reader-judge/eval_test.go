@@ -253,7 +253,7 @@ var variants = []variant{
 	{name: "think-1024", client: "claude", settings: modelpolicy.Settings{Model: "haiku"}, thinking: "1024"},
 	{name: "think-off", client: "claude", settings: modelpolicy.Settings{Model: "haiku"}, thinking: "0"},
 	{name: "sonnet", client: "claude", settings: modelpolicy.Settings{Model: "sonnet"}},
-	{name: "codex", client: "codex", settings: modelpolicy.Settings{Model: "gpt-5.6-luna", Effort: "low"}},
+	{name: "codex", client: "codex", settings: modelpolicy.Settings{Model: "gpt-6-luna", Effort: "low"}},
 }
 
 // caller builds the variant's roll out of the shipped one, so a row differs from production by the

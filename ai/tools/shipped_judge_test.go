@@ -26,7 +26,7 @@ func TestConfiguredJudgeUsesTheCentralPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if configured.Decision.Requested.Model != "gpt-5.6-luna" || configured.Decision.Requested.Effort != "low" {
+	if configured.Decision.Requested.Model != "gpt-6-luna" || configured.Decision.Requested.Effort != "low" {
 		t.Fatalf("central judge assignment = %+v", configured.Decision)
 	}
 	if configured.Decision.Rolls != 3 {
